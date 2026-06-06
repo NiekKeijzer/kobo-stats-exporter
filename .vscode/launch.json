@@ -9,10 +9,7 @@
             "name": "Python Debugger: Module",
             "type": "debugpy",
             "request": "launch",
-            "module": "kobo",
-            "env": {
-                "KOBO_DEVICE__ID": "271a7c4d-80d9-4191-9634-f375484f48ad"
-            }
+            "module": "kobo"
         }
     ]
 }
