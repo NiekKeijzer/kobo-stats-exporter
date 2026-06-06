@@ -115,13 +115,13 @@ class TestConfigFactory:
 
     def test_creates_nested_config(self, monkeypatch: MonkeyPatch) -> None:
         for key in (
-            "KOBO_DEVICE__ID",
             "KOBO_DEVICE__NAME",
             "KOBO_DEVICE__HOST",
             "KOBO_DEVICE__USER",
             "KOBO_DEVICE__SSH_KEY",
+            "KOBO_DEVICE__PASSWORD",
             "KOBO_DEVICE__REMOTE_DB_PATH",
-            "KOBO_DEVICE__SSH_TIMEOUT",
+            "KOBO_DEVICE__TIMEOUT",
             "MQTT__HOST",
             "MQTT__PORT",
             "MQTT__USERNAME",
@@ -131,8 +131,7 @@ class TestConfigFactory:
         ):
             monkeypatch.delenv(key, raising=False)
 
-        monkeypatch.setenv("KOBO_DEVICE__ID", "clara2e")
-        monkeypatch.setenv("KOBO_DEVICE__NAME", "Kobo Clara 2E")
+        monkeypatch.setenv("KOBO_DEVICE__NAME", "Kobo Libra 2")
         monkeypatch.setenv("KOBO_DEVICE__HOST", "192.168.1.42")
         monkeypatch.setenv("KOBO_DEVICE__USER", "root")
         monkeypatch.setenv("KOBO_DEVICE__SSH_KEY", "/home/user/.ssh/id_ed25519")
@@ -140,20 +139,19 @@ class TestConfigFactory:
 
         result = config_factory(Config)
 
-        assert result.kobo_device.id == "clara2e"
-        assert result.kobo_device.name == "Kobo Clara 2E"
+        assert result.kobo_device.name == "Kobo Libra 2"
         assert result.kobo_device.host == "192.168.1.42"
         assert result.mqtt.host == "mqtt.local"
 
     def test_nested_config_uses_field_defaults(self, monkeypatch: MonkeyPatch) -> None:
         for key in (
-            "KOBO_DEVICE__ID",
             "KOBO_DEVICE__NAME",
             "KOBO_DEVICE__HOST",
             "KOBO_DEVICE__USER",
             "KOBO_DEVICE__SSH_KEY",
+            "KOBO_DEVICE__PASSWORD",
             "KOBO_DEVICE__REMOTE_DB_PATH",
-            "KOBO_DEVICE__SSH_TIMEOUT",
+            "KOBO_DEVICE__TIMEOUT",
             "MQTT__HOST",
             "MQTT__PORT",
             "MQTT__USERNAME",
@@ -163,7 +161,6 @@ class TestConfigFactory:
         ):
             monkeypatch.delenv(key, raising=False)
 
-        monkeypatch.setenv("KOBO_DEVICE__ID", "x")
         monkeypatch.setenv("KOBO_DEVICE__NAME", "x")
         monkeypatch.setenv("KOBO_DEVICE__HOST", "x")
         monkeypatch.setenv("KOBO_DEVICE__USER", "x")
@@ -172,6 +169,6 @@ class TestConfigFactory:
 
         result = config_factory(Config)
 
-        assert result.kobo_device.ssh_timeout == 10
+        assert result.kobo_device.timeout == 10
         assert result.mqtt.port == 1883
         assert result.mqtt.discovery_prefix == "homeassistant"

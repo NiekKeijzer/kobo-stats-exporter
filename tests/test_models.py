@@ -1,5 +1,3 @@
-from typing import Any
-
 import pytest
 
 from kobo.config.models import KoboDevice, MQTTConfig, Config
@@ -7,42 +5,44 @@ from kobo.config.constants import REMOTE_DB_PATH, SNAPSHOT_PATH
 from kobo.data import BookProgress, FinishedBook, Stats
 
 
-def make_device(**kwargs: Any) -> KoboDevice:
-    defaults: dict[str, Any] = dict(
-        id="clara2e",
-        name="Kobo Clara 2E",
-        host="192.168.1.42",
-        user="root",
-        ssh_key="/home/user/.ssh/id_ed25519",
-    )
-    return KoboDevice(**{**defaults, **kwargs})
-
-
 class TestKoboDevice:
-    def test_state_topic(self) -> None:
-        device = make_device(id="mykobo")
-        assert device.state_topic == "kobo/mykobo/state"
-
-    def test_online_topic(self) -> None:
-        device = make_device(id="mykobo")
-        assert device.online_topic == "kobo/mykobo/online"
-
-    def test_default_remote_db_path(self) -> None:
-        device = make_device()
+    def test_default_remote_db_path(self, device: KoboDevice) -> None:
         assert device.remote_db_path == REMOTE_DB_PATH
 
-    def test_default_ssh_timeout(self) -> None:
-        device = make_device()
-        assert device.ssh_timeout == 10
+    def test_default_timeout(self, device: KoboDevice) -> None:
+        assert device.timeout == 10
 
-    def test_custom_remote_db_path(self) -> None:
-        device = make_device(remote_db_path="/custom/path.sqlite")
-        assert device.remote_db_path == "/custom/path.sqlite"
+    def test_custom_remote_db_path(self, device: KoboDevice) -> None:
+        d = KoboDevice(
+            name=device.name,
+            host=device.host,
+            user=device.user,
+            ssh_key=device.ssh_key,
+            remote_db_path="/custom/path.sqlite",
+        )
+        assert d.remote_db_path == "/custom/path.sqlite"
 
-    def test_is_frozen(self) -> None:
-        device = make_device()
+    def test_is_frozen(self, device: KoboDevice) -> None:
         with pytest.raises((AttributeError, TypeError)):
-            device.id = "other"  # type: ignore
+            device.host = "other"  # type: ignore
+
+    def test_post_init_accepts_ssh_key_only(self) -> None:
+        d = KoboDevice(name="x", host="x", user="x", ssh_key="/key")
+        assert d.ssh_key == "/key"
+        assert d.password is None
+
+    def test_post_init_accepts_password_only(self) -> None:
+        d = KoboDevice(name="x", host="x", user="x", password="secret")
+        assert d.password == "secret"
+        assert d.ssh_key is None
+
+    def test_post_init_raises_when_neither_auth_provided(self) -> None:
+        with pytest.raises(ValueError, match="password or ssh_key"):
+            KoboDevice(name="x", host="x", user="x")
+
+    def test_post_init_raises_when_both_auth_provided(self) -> None:
+        with pytest.raises(ValueError, match="Only one"):
+            KoboDevice(name="x", host="x", user="x", ssh_key="/key", password="secret")
 
 
 class TestMQTTConfig:
@@ -60,14 +60,12 @@ class TestMQTTConfig:
 
 
 class TestConfig:
-    def test_default_snapshot_path(self) -> None:
-        device = make_device()
-        mqtt = MQTTConfig(host="mqtt.local")
-        cfg = Config(kobo_device=device, mqtt=mqtt)
+    def test_default_snapshot_path(self, device: KoboDevice) -> None:
+        cfg = Config(kobo_device=device, mqtt=MQTTConfig(host="mqtt.local"))
         assert cfg.snapshot_path == SNAPSHOT_PATH
 
-    def test_is_frozen(self) -> None:
-        cfg = Config(kobo_device=make_device(), mqtt=MQTTConfig(host="x"))
+    def test_is_frozen(self, device: KoboDevice) -> None:
+        cfg = Config(kobo_device=device, mqtt=MQTTConfig(host="x"))
         with pytest.raises((AttributeError, TypeError)):
             cfg.snapshot_path = "/other"  # type: ignore
 

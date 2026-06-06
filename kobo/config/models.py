@@ -5,21 +5,25 @@ from kobo.config.constants import REMOTE_DB_PATH, SNAPSHOT_PATH
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class KoboDevice:
-    id: str
     name: str
     host: str
     user: str
-    ssh_key: str
+    password: str | None = None
+    ssh_key: str | None = None
     remote_db_path: str = REMOTE_DB_PATH
-    ssh_timeout: int = 10
+    port: int = 22
+    timeout: int = 10
 
-    @property
-    def state_topic(self) -> str:
-        return f"kobo/{self.id}/state"
+    def __post_init__(self):
+        if not self.password and not self.ssh_key:
+            raise ValueError(
+                "Either password or ssh_key must be provided for KoboDevice"
+            )
 
-    @property
-    def online_topic(self) -> str:
-        return f"kobo/{self.id}/online"
+        if self.password is not None and self.ssh_key:
+            raise ValueError(
+                "Only one of password or ssh_key should be provided for KoboDevice"
+            )
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
